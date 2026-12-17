@@ -1,0 +1,16 @@
+{
+  "name": "带薪整蛊",
+  "short_name": "带薪整蛊",
+  "description": "坐在工位上，趁老板和同事不注意扔纸团、砸卷王、偷吃薯片的 3D 办公室整蛊游戏。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#3b2a20",
+  "theme_color": "#3b2a20",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
