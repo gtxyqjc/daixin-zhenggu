@@ -429,3 +429,35 @@ export function penCup(t: FurnitureTargets): void {
     t.solid.add(cylinder(0.005, 0.005, 0.15, 6), c, xf(Math.sin(a) * 0.015, 0.1, Math.cos(a) * 0.015, Math.cos(a) * 0.18, 0, -Math.sin(a) * 0.18));
   });
 }
+
+/** Two-door fridge, front facing -Z. */
+export function fridge(t: FurnitureTargets, w: number, h: number, d: number): void {
+  const s = t.solid;
+  s.box(w, h, d, '#e8eef2', xf(0, h / 2, 0), 0.04);
+  s.box(w - 0.04, h * 0.58, 0.02, '#d5dee6', xf(0, h * 0.68, -d / 2 - 0.005), 0.02);
+  s.box(w - 0.04, h * 0.32, 0.02, '#cfd8e0', xf(0, h * 0.2, -d / 2 - 0.005), 0.02);
+  s.box(0.03, 0.16, 0.03, P.metal, xf(w * 0.32, h * 0.68, -d / 2 - 0.03), 0.01);
+  s.box(0.03, 0.12, 0.03, P.metal, xf(w * 0.32, h * 0.2, -d / 2 - 0.03), 0.01);
+  s.box(w * 0.35, 0.08, 0.01, '#7eb6d9', xf(-w * 0.18, h * 0.78, -d / 2 - 0.016), 0.008);
+}
+
+/** Counter microwave, door facing -Z. */
+export function microwave(t: FurnitureTargets, w: number, h: number, d: number): void {
+  const s = t.solid;
+  s.box(w, h, d, '#3c4552', xf(0, h / 2, 0), 0.03);
+  s.box(w * 0.62, h * 0.62, 0.02, '#1c2430', xf(-w * 0.1, h * 0.5, -d / 2 - 0.006), 0.015);
+  s.box(w * 0.18, h * 0.7, 0.02, '#2a3340', xf(w * 0.34, h * 0.5, -d / 2 - 0.006), 0.01);
+  s.sphere(0.018, '#79cdbd', xf(w * 0.34, h * 0.62, -d / 2 - 0.02));
+  s.box(0.08, 0.02, 0.01, '#f6c94f', xf(w * 0.34, h * 0.38, -d / 2 - 0.018), 0.004);
+}
+
+/** Drip coffee machine with a glass carafe, front facing -Z. */
+export function coffeeMachine(t: FurnitureTargets): void {
+  const s = t.solid;
+  s.box(0.28, 0.08, 0.24, '#3c4552', xf(0, 0.04, 0), 0.02);
+  s.box(0.26, 0.32, 0.2, '#e2574c', xf(0, 0.24, 0.01), 0.03);
+  s.box(0.18, 0.06, 0.04, '#2b2a33', xf(0, 0.34, -0.1), 0.01);
+  t.glossy.add(lathe([[0.01, 0], [0.055, 0.01], [0.06, 0.12], [0.04, 0.14], [0.02, 0.14]], 14), '#d7eef6', xf(0, 0.08, -0.04));
+  t.glossy.cyl(0.05, 0.05, 0.05, P.coffee, xf(0, 0.12, -0.04), 12);
+  s.box(0.04, 0.03, 0.03, '#f6c94f', xf(0.08, 0.28, -0.11), 0.008);
+}

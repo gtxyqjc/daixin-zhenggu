@@ -7,10 +7,13 @@ import {
   cans,
   coatRack,
   desk,
+  coffeeMachine,
   deskLamp,
+  fridge,
   golfBag,
   keyboard,
   luckyCat,
+  microwave,
   monitor,
   mouse,
   mug,
@@ -62,6 +65,7 @@ export function createOffice(scene: THREE.Scene, level: LevelDef, mats: Material
 
   const { min, max } = level.room;
   const isLevel01 = level.id === 'level01';
+  const isLevel02 = level.id === 'level02';
   const glassColliders = level.colliders.filter((c): c is BoxCollider => c.shape === 'box' && c.prop === 'glassWall');
   const glassOffice = glassOfficeBounds(glassColliders, level);
 
@@ -96,12 +100,16 @@ export function createOffice(scene: THREE.Scene, level: LevelDef, mats: Material
   }
   const ceiling = new THREE.Mesh(disposer.track(ceilingGeo), mats.ceiling);
   ceiling.castShadow = true;
-  scene.add(ceiling);
+  disposer.attach(scene, ceiling);
   // Roof slab above the ceiling so the sun only enters through the windows.
   solid.box(max.x - min.x + 1, 0.1, max.z - min.z + 1, P.ceilingTrim, xf((min.x + max.x) / 2, max.y + 0.06, (min.z + max.z) / 2));
 
   const lampDefs = level.decor.filter((d) => d.prop === 'ceilingLamp');
-  const extraLamps: [number, number][] = isLevel01 ? [[2.55, -2.2], [2.55, -5.8], [2.65, -10.6], [0.3, 1.0]] : [];
+  const extraLamps: [number, number][] = isLevel01
+    ? [[2.55, -2.2], [2.55, -5.8], [2.65, -10.6], [0.3, 1.0]]
+    : isLevel02
+      ? [[1.5, -2.2], [1.5, -5.4], [0.2, 0.9]]
+      : [];
   const glow = new MeshBuilder({ uv: true }, frames);
   for (const [x, z] of [...lampDefs.map((d) => [d.base.x, d.base.z] as [number, number]), ...extraLamps]) {
     solid.box(0.68, 0.025, 1.28, P.ceilingTrim, xf(x, max.y - 0.012, z), 0.008);
@@ -200,6 +208,16 @@ export function createOffice(scene: THREE.Scene, level: LevelDef, mats: Material
           return;
         case 'cabinet':
           solid.box(w, top - base, d, P.cabinet, xf(c.center.x, c.center.y, c.center.z, 0, yaw, 0), 0.02);
+          solid.box(w - 0.06, 0.02, 0.02, P.cabinetHandle, xf(c.center.x, c.center.y, c.center.z + (yaw === 0 ? -d / 2 : d / 2)), 0.006);
+          return;
+        case 'fridge':
+          solid.frame(at(c.center.x, base, c.center.z, yaw), () => fridge(t, w, top - base, d));
+          return;
+        case 'microwave':
+          solid.frame(at(c.center.x, base, c.center.z, yaw), () => microwave(t, w, top - base, d));
+          return;
+        case 'coffeeMachine':
+          solid.frame(at(c.center.x, base, c.center.z, yaw), () => coffeeMachine(t));
           return;
         default:
           solid.box(w, top - base, d, P.deskPanel, xf(c.center.x, c.center.y, c.center.z, 0, yaw, 0), 0.02);
@@ -258,6 +276,7 @@ export function createOffice(scene: THREE.Scene, level: LevelDef, mats: Material
   }
 
   if (isLevel01) dressLevel01(t, glass, rng);
+  if (isLevel02) dressLevel02(t, rng);
 
   // --- Meshes -------------------------------------------------------------------------------------------------
   const add = (b: MeshBuilder, mat: THREE.Material, cast: boolean, receive: boolean) => {
@@ -266,7 +285,7 @@ export function createOffice(scene: THREE.Scene, level: LevelDef, mats: Material
     disposer.track(mesh.geometry);
     mesh.castShadow = cast;
     mesh.receiveShadow = receive;
-    scene.add(mesh);
+    disposer.attach(scene, mesh);
     return mesh;
   };
   add(solid, mats.solid, true, true);
@@ -549,4 +568,55 @@ function dressLevel01(t: FurnitureTargets, glass: MeshBuilder, rng: () => number
     poster(t, 'whiteboard', 1.2, 0.78, null);
     glossy.box(1.0, 0.03, 0.06, '#c8ced6', xf(0, -0.42, -0.02), 0.01);
   });
+}
+
+/** 茶水间 set dressing: tile splash, sink, posters, sugar cubes, snack clutter. Visual only. */
+function dressLevel02(t: FurnitureTargets, rng: () => number): void {
+  const { solid, glossy, decal } = t;
+
+  // Back counter body and top (collider prop is none so the player can see over it).
+  solid.box(1.24, 0.54, 0.68, '#e7d3b4', xf(-0.28, 0.27, -3.55), 0.02);
+  solid.box(1.28, 0.05, 0.72, '#f3e2c6', xf(-0.28, 0.565, -3.55), 0.015);
+  solid.box(1.24, 0.08, 0.04, '#c9a882', xf(-0.28, 0.5, -3.2), 0.01);
+
+  // Tile backsplash behind the counters.
+  solid.box(2.4, 0.5, 0.04, '#d7ece6', xf(0.08, 0.92, -3.9), 0.01);
+  for (let i = 0; i < 8; i++) solid.box(0.02, 0.5, 0.045, '#c5ddd6', xf(-1.0 + i * 0.3, 0.92, -3.9));
+
+  solid.frame(at(-0.95, 0, -5.9), () => waterCooler(t));
+  solid.frame(at(1.55, 0, -5.55, PI), () => officeChair(t, P.chairTeal, {}));
+
+  // Sink on the right of the back counter.
+  glossy.box(0.42, 0.04, 0.28, '#d9dee4', xf(1.05, 0.6, -3.5), 0.02);
+  glossy.box(0.32, 0.06, 0.2, '#9aa8b4', xf(1.05, 0.56, -3.5), 0.015);
+  glossy.add(cylinder(0.012, 0.012, 0.16, 8), P.metal, xf(1.05, 0.7, -3.62));
+  glossy.add(cylinder(0.01, 0.01, 0.1, 8), P.metal, xf(1.05, 0.78, -3.56, 0.9, 0, 0));
+
+  // Sugar cubes spilled by the dish, snack boxes, paper cups.
+  for (let i = 0; i < 5; i++) {
+    solid.box(0.018, 0.018, 0.018, '#fffaf0', xf(0.22 + (i % 3) * 0.024, 0.75, -0.84 - Math.floor(i / 3) * 0.024, 0.2, rng(), 0.1), 0.003);
+  }
+  solid.box(0.12, 0.08, 0.08, '#f2a65a', xf(-0.38, 0.78, -0.78, 0, 0.3, 0), 0.012);
+  solid.box(0.1, 0.14, 0.1, '#e2574c', xf(0.42, 0.81, -0.82, 0, -0.2, 0), 0.012);
+  glossy.cyl(0.035, 0.03, 0.08, '#f4f1ea', xf(0.72, 0.62, -3.42), 12);
+  glossy.cyl(0.035, 0.03, 0.08, '#f4f1ea', xf(0.82, 0.62, -3.48), 12);
+  solid.frame(at(-0.85, 0.58, -3.42), () => cans(t, 4, rng));
+  solid.frame(at(0.22, 0.58, -3.7), () => plant(t, 'succulent', 0.12, 11));
+
+  // Notes on the fridge and a cheeky pantry poster.
+  solid.frame(at(1.55, 1.45, -6.2, PI), () => poster(t, 'calendar', 0.18, 0.22, null));
+  solid.frame(at(1.18, 1.55, -6.2, PI), () => {
+    decal.add(quad(0.08, 0.08), '#ffffff', xf(0, 0, 0, 0, PI, 0.15), { uvRect: t.decalRect('stickyY') });
+  });
+  solid.frame(at(0.15, 1.85, -8.02, PI), () => poster(t, 'duck', 0.4, 0.5, '#f4efe6'));
+  solid.frame(at(-0.7, 1.8, -8.02, PI), () => poster(t, 'kpi', 0.36, 0.48, '#2f3f66'));
+  solid.frame(at(2.68, 1.55, -4.4, PI / 2), () => poster(t, 'okr', 0.46, 0.36, '#4aa3c7'));
+  solid.frame(at(1.2, 2.5, -8.05, PI), () => {
+    solid.box(0.42, 0.16, 0.05, '#e9ece9', xf(0, 0, 0.03), 0.01);
+    decal.add(quad(0.38, 0.13), '#ffffff', xf(0, 0, 0, 0, PI, 0), { uvRect: t.decalRect('exit') });
+  });
+
+  solid.frame(at(0.08, 0.74, -6.35, PI), () => mug(t, 0.04, 0.09, P.mugWhite, 'mugBoss'));
+  solid.frame(at(-0.22, 0.74, -6.42, 0.3), () => paperStack(t, 0.2, 0.04, 0.26, rng, false));
+  solid.frame(at(0.95, 0.74, -5.05), () => phone(t));
 }

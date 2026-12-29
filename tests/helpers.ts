@@ -106,7 +106,8 @@ export function goalPoint(level: LevelDef, goal: Goal): Vec3 {
 
 export function throwHits(world: PhysicsWorld, swipe: SwipeInput, goal: Goal, opts: SimulateOptions = {}): boolean {
   const { level } = world;
-  const out = simulateThrow(world, level.player.throwOrigin, swipeToLaunch(swipe, level), { stopAtResult: true, maxTime: 4, ...opts });
+  const kind = opts.kind ?? level.items.kinds[0];
+  const out = simulateThrow(world, level.player.throwOrigin, swipeToLaunch(swipe, level, kind), { stopAtResult: true, maxTime: 4, kind, ...opts });
   return 'bin' in goal ? out.binId === goal.bin : out.hitTargets.includes(goal.target);
 }
 

@@ -245,10 +245,18 @@ function flipWinding(g: THREE.BufferGeometry): void {
 /** Owns GPU resources created by a module so the stage can dispose them in one call. */
 export class Disposer {
   private items: { dispose(): void }[] = [];
+  private objects: THREE.Object3D[] = [];
 
   track<T extends { dispose(): void }>(item: T): T {
     this.items.push(item);
     return item;
+  }
+
+  /** Adds `obj` to `parent` and removes it again on dispose (needed when swapping levels). */
+  attach<T extends THREE.Object3D>(parent: THREE.Object3D, obj: T): T {
+    parent.add(obj);
+    this.objects.push(obj);
+    return obj;
   }
 
   /** Tracks the geometry and material(s) of a mesh. */
@@ -260,6 +268,8 @@ export class Disposer {
   }
 
   dispose(): void {
+    for (const obj of this.objects) obj.removeFromParent();
+    this.objects = [];
     for (const item of this.items) item.dispose();
     this.items = [];
   }

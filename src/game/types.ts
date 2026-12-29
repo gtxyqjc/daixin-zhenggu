@@ -76,6 +76,9 @@ export type PropKind =
   | 'skyline'
   | 'wallClock'
   | 'ceilingLamp'
+  | 'fridge'
+  | 'microwave'
+  | 'coffeeMachine'
   | 'none';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -131,6 +134,8 @@ export interface BinDef {
   height: number;
   /** Tube thickness of the rim; hits on it bounce in or out (the "擦框" moment). */
   rimThickness: number;
+  /** Visual: trash bin (default) or a mug you drop sugar into. Physics is the same open cylinder. */
+  style?: 'bin' | 'cup';
 }
 
 /**

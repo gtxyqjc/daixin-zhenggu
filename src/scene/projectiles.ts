@@ -51,6 +51,16 @@ export function createProjectiles(scene: THREE.Scene, mats: Materials, ballGeome
   scene.add(mesh);
   disposer.track({ dispose: () => mesh.dispose() });
 
+  const sugarGeo = disposer.track(new THREE.BoxGeometry(1.7, 1.7, 1.7));
+  const sugarMesh = new THREE.InstancedMesh(sugarGeo, mats.sugar, MAX_BALLS);
+  sugarMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  sugarMesh.castShadow = true;
+  sugarMesh.receiveShadow = true;
+  sugarMesh.frustumCulled = false;
+  sugarMesh.count = 0;
+  scene.add(sugarMesh);
+  disposer.track({ dispose: () => sugarMesh.dispose() });
+
   // Trails: each is a camera-facing strip of TRAIL_POINTS samples.
   const vertCount = TRAILS * TRAIL_POINTS * 2;
   const positions = new Float32Array(vertCount * 3);
@@ -142,18 +152,22 @@ export function createProjectiles(scene: THREE.Scene, mats: Materials, ballGeome
     update(state, alpha, camera, dt) {
       const list = state.projectiles;
       let n = 0;
+      let ns = 0;
       hasFocus = false;
       let newest = -1;
       live.clear();
       for (const proj of list) {
-        if (n >= MAX_BALLS) break;
         lerpPos(proj, alpha, p);
         const r = ITEM_SPECS[proj.kind]?.radius ?? 0.045;
         e.set(proj.rot.x, proj.rot.y, proj.rot.z, 'XYZ');
         q.setFromEuler(e);
         s.setScalar(r);
         m.compose(p, q, s);
-        mesh.setMatrixAt(n++, m);
+        if (proj.kind === 'sugar') {
+          if (ns < MAX_BALLS) sugarMesh.setMatrixAt(ns++, m);
+        } else if (n < MAX_BALLS) {
+          mesh.setMatrixAt(n++, m);
+        }
         if (!proj.resting) {
           live.add(proj.id);
           if (proj.age > 0.08 && proj.id > newest) {
@@ -177,6 +191,8 @@ export function createProjectiles(scene: THREE.Scene, mats: Materials, ballGeome
       }
       mesh.count = n;
       mesh.instanceMatrix.needsUpdate = true;
+      sugarMesh.count = ns;
+      sugarMesh.instanceMatrix.needsUpdate = true;
 
       // Build trail strips.
       trails.forEach((tr, ti) => {

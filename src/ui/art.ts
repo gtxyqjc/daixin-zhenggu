@@ -11,6 +11,11 @@ export const PAPER_BALL = `<svg viewBox="0 0 64 64" aria-hidden="true">
 <path d="M43 9 39 21 53 17M9 22 21 26 18 12M12 47 23 41 22 55M55 42 44 38 47 52M21 26 32 31 39 21M23 41 32 31 44 38" fill="none" stroke="#d6c3a3" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
 </svg>`;
 
+export const SUGAR_CUBE = `<svg viewBox="0 0 64 64" aria-hidden="true">
+<rect x="12" y="14" width="40" height="38" rx="7" fill="#fffaf0" ${S} stroke-width="3.5"/>
+<path d="M12 24h40M22 14v38" fill="none" stroke="#e8dcc4" stroke-width="2.2"/>
+</svg>`;
+
 export const STAR_PATH = 'M12 2.4l2.95 5.98 6.6.96-4.78 4.65 1.13 6.57L12 17.47l-5.9 3.1 1.13-6.57L2.45 9.34l6.6-.96z';
 
 export function starSvg(cls = ''): string {

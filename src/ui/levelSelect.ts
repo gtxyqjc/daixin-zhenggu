@@ -1,5 +1,5 @@
 import { icon, starSvg } from './art';
-import { STARS_PER_LEVEL, WEEK } from './catalog';
+import { availableStars, isLevelUnlocked, STARS_PER_LEVEL, WEEK } from './catalog';
 import { closeScreen, delegate, esc, h, openScreen, qs } from './dom';
 import type { SaveData } from './save';
 import { totalStars } from './save';
@@ -48,10 +48,10 @@ export function createLevelSelect(root: HTMLElement, opts: LevelSelectOptions): 
   });
 
   function render(save: SaveData): void {
-    starsEl.textContent = `${totalStars(save)}/${WEEK.length * STARS_PER_LEVEL}`;
+    starsEl.textContent = `${totalStars(save)}/${availableStars()}`;
     week.innerHTML = WEEK.map((lv, i) => {
       const rec = save.levels[lv.id];
-      if (lv.playable) {
+      if (lv.playable && isLevelUnlocked(lv.id, save.unlocked)) {
         const stars = Array.from({ length: STARS_PER_LEVEL }, (_, s) =>
           starSvg(rec && rec.starFlags[s] ? 'on' : 'off'),
         ).join('');
@@ -75,7 +75,7 @@ export function createLevelSelect(root: HTMLElement, opts: LevelSelectOptions): 
             <p>${esc(lv.teaser)}</p>
           </div>
           <span class="day-lock">${icon('lock')}</span>
-          <span class="day-stamp">敬请期待</span>
+          <span class="day-stamp">${lv.playable ? '通关前一天解锁' : '敬请期待'}</span>
         </li>`;
     }).join('');
   }

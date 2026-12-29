@@ -77,7 +77,7 @@ export function createCity(scene: THREE.Scene, eye: THREE.Vector3): City {
   const buildings = builder.build(material);
   buildings.frustumCulled = false;
   disposer.mesh(buildings);
-  scene.add(buildings);
+  disposer.attach(scene, buildings);
 
   // Puffy clouds.
   const cloudBuilder = new MeshBuilder();
@@ -102,7 +102,7 @@ export function createCity(scene: THREE.Scene, eye: THREE.Vector3): City {
   const clouds = cloudBuilder.build(cloudMat);
   clouds.frustumCulled = false;
   disposer.mesh(clouds);
-  scene.add(clouds);
+  disposer.attach(scene, clouds);
 
   const dayTint = new THREE.Color();
   const duskTint = new THREE.Color('#ffb59a');

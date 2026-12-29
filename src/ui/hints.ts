@@ -1,6 +1,6 @@
 import type { GameEvent, LevelDef, SessionState } from '../game/types';
 import type { Stage } from '../scene/stage';
-import { HAND, PAPER_BALL } from './art';
+import { HAND, PAPER_BALL, SUGAR_CUBE } from './art';
 import { esc, h, qs } from './dom';
 
 export type HintId = 'throw' | 'hold';
@@ -30,6 +30,8 @@ export function createHints(root: HTMLElement, opts: HintOptions): Hints {
       <div class="hint-lane"><i class="hint-ball">${PAPER_BALL}</i><i class="hint-hand">${HAND}</i></div>
       <p class="hint-bubble">往上甩，扔纸团</p>
     </div>`);
+  const throwBall = qs(throwHint, '.hint-ball');
+  const throwText = qs(throwHint, '.hint-bubble');
   const holdHint = h(`
     <div class="hint hint-hold">
       <i class="hint-ring"></i><i class="hint-ring r2"></i>
@@ -63,6 +65,9 @@ export function createHints(root: HTMLElement, opts: HintOptions): Hints {
       level = lv;
       holdDelay = 0.6;
       lastFrame = performance.now();
+      const sugar = lv.items.kinds[0] === 'sugar';
+      throwBall.innerHTML = sugar ? SUGAR_CUBE : PAPER_BALL;
+      throwText.textContent = sugar ? '往上甩，扔方糖' : '往上甩，扔纸团';
       show(next() === 'throw' ? 'throw' : null);
     },
     update(state) {

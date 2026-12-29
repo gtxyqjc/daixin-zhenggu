@@ -95,13 +95,19 @@ export function createHands(scene: THREE.Scene, level: LevelDef, mats: Materials
   disposer.track(built.mesh.geometry);
   built.mesh.castShadow = true;
   built.mesh.receiveShadow = true;
-  scene.add(built.mesh);
+  disposer.attach(scene, built.mesh);
   const b = built.bones;
 
   const ball = new THREE.Mesh(ballGeometry, mats.paper);
   ball.castShadow = true;
   b.handR.add(ball);
   ball.position.copy(BALL_IN_HAND);
+  const sugar = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.034, 0.034), mats.sugar);
+  sugar.castShadow = true;
+  b.handR.add(sugar);
+  sugar.position.copy(BALL_IN_HAND);
+  sugar.visible = false;
+  disposer.track(sugar.geometry);
   const chipB = new MeshBuilder();
   chipB.add(sphere(1, 12, 6), P.chip, xf(0, 0, 0, 0.3, 0, 0, 0.03, 0.006, 0.024));
   chipB.add(sphere(1, 8, 4), '#e9a93a', xf(0.006, 0.003, 0.003, 0.3, 0, 0, 0.006, 0.002, 0.005));
@@ -266,9 +272,13 @@ export function createHands(scene: THREE.Scene, level: LevelDef, mats: Materials
         typingPose('R', time, tgt.R, playing ? 1 : 0.3);
       }
       const showBall = (pose === 'aiming' || (pose === 'throwing' && throwT < 0)) && state.heldItem !== null ? 1 : pose === 'aiming' || (pose === 'throwing' && throwT < 0) ? state.reload : 0;
-      ball.visible = showBall > 0.05 && throwT < 0;
+      const holdingSugar = (state.heldItem ?? level.items.kinds[0]) === 'sugar';
+      ball.visible = !holdingSugar && showBall > 0.05 && throwT < 0;
+      sugar.visible = holdingSugar && showBall > 0.05 && throwT < 0;
       ball.scale.setScalar(0.045 * (0.35 + 0.65 * showBall));
+      sugar.scale.setScalar(0.35 + 0.65 * showBall);
       ball.rotation.set(time * 0.6, time * 0.4, 0);
+      sugar.rotation.set(time * 0.8, time * 0.5, 0.2);
 
       // Left hand.
       const holding = pose === 'holding' && state.hold !== null;

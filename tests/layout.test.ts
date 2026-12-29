@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { level01 } from '../src/game/levels/level01';
+import { level02 } from '../src/game/levels/level02';
 import type { LevelDef, Vec3 } from '../src/game/types';
 
 function projector(level: LevelDef, aspect: number) {
@@ -39,6 +40,43 @@ describe('level01 portrait composition', () => {
   ] as const) {
     it(`keeps every gameplay object on screen at ${label}`, () => {
       const project = projector(level01, aspect);
+      for (const [name, p] of Object.entries(keyPoints)) {
+        const ndc = project(p);
+        expect(Math.abs(ndc.x), `${name} x`).toBeLessThan(0.95);
+        expect(Math.abs(ndc.y), `${name} y`).toBeLessThan(0.95);
+        expect(ndc.z, `${name} in front`).toBeLessThan(1);
+      }
+    });
+  }
+});
+
+describe('level02 portrait composition', () => {
+  const byId = <T extends { id: string }>(list: T[], id: string): T => {
+    const found = list.find((x) => x.id === id);
+    if (!found) throw new Error(`missing ${id}`);
+    return found;
+  };
+  const rimTop = (id: string): Vec3 => {
+    const b = byId(level02.bins, id);
+    return { x: b.base.x, y: b.base.y + b.height, z: b.base.z };
+  };
+  const keyPoints: Record<string, Vec3> = {
+    binPantry: rimTop('binPantry'),
+    bossCup: rimTop('bossCup'),
+    jwCup: rimTop('jwCup'),
+    juanwangHead: byId(level02.targets, 'juanwangHead').center,
+    bossHead: byId(level02.targets, 'bossHead').center,
+    fanHead: byId(level02.fans, 'fanPantry').head,
+    pudding: byId(level02.holdSpots, 'pudding').position,
+    throwOrigin: level02.player.throwOrigin,
+  };
+
+  for (const [label, aspect] of [
+    ['9:16', 9 / 16],
+    ['9:19.5', 9 / 19.5],
+  ] as const) {
+    it(`keeps every gameplay object on screen at ${label}`, () => {
+      const project = projector(level02, aspect);
       for (const [name, p] of Object.entries(keyPoints)) {
         const ndc = project(p);
         expect(Math.abs(ndc.x), `${name} x`).toBeLessThan(0.95);

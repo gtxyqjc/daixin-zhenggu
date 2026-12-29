@@ -102,14 +102,14 @@ export function edgePoint(
 }
 
 /** Short feedback line for a rejected throw; null when the rejection should stay silent. */
-export function rejectMessage(reason: ThrowRejectReason): string | null {
+export function rejectMessage(reason: ThrowRejectReason, item: 'paper' | 'sugar' | 'plane' = 'paper'): string | null {
   switch (reason) {
     case 'cooldown':
-      return '纸团还没揉好';
+      return item === 'sugar' ? '方糖还没拿好' : '纸团还没揉好';
     case 'holding':
       return '手上正忙着呢';
     case 'noAmmo':
-      return '没有纸了';
+      return item === 'sugar' ? '没有方糖了' : '没有纸了';
     case 'weakSwipe':
       return '再用力甩一点';
     default:
@@ -136,4 +136,10 @@ export function scorePopup(rimTouches: number, bankedFirst: boolean, distance: n
 export function hitPopup(kind: TargetKind | undefined, label: string | undefined): PopText {
   if (kind === 'cup') return { text: '叮！', sub: label, tone: 'sky' };
   return { text: '砸中！', sub: label, tone: 'coral' };
+}
+
+/** Popup when sugar drops into a mug. */
+export function cupScorePopup(rimTouches: number): PopText {
+  if (rimTouches > 0) return { text: '擦杯进！', sub: '咖啡溅了一圈', tone: 'amber' };
+  return { text: '噗通！', sub: '方糖进咖啡了', tone: 'gold' };
 }

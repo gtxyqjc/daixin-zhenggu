@@ -379,7 +379,7 @@ class Watcher {
     disposer.track(this.rig.mesh.geometry);
     this.rig.mesh.castShadow = true;
     this.rig.mesh.receiveShadow = true;
-    scene.add(this.rig.mesh);
+    disposer.attach(scene, this.rig.mesh);
     this.faceUv = this.rig.mesh.geometry.attributes.uv as THREE.BufferAttribute;
     this.faceStart = faceStart;
     this.faceCount = faceCount;
@@ -411,7 +411,7 @@ class Watcher {
     this.bubble = new THREE.Mesh(disposer.track(new THREE.PlaneGeometry(1, 1)), this.bubbleMat);
     this.bubble.renderOrder = 20;
     this.bubble.frustumCulled = false;
-    scene.add(this.bubble);
+    disposer.attach(scene, this.bubble);
 
     this.coneMat = disposer.track(
       new THREE.ShaderMaterial({
@@ -435,7 +435,7 @@ class Watcher {
     this.cone = new THREE.Mesh(disposer.track(coneGeo), this.coneMat);
     this.cone.renderOrder = 3;
     this.cone.visible = false;
-    scene.add(this.cone);
+    disposer.attach(scene, this.cone);
 
     if (def.kind === 'boss') {
       const b = new MeshBuilder();
@@ -445,7 +445,7 @@ class Watcher {
       this.doc = b.build(material);
       disposer.track(this.doc.geometry);
       this.doc.castShadow = true;
-      scene.add(this.doc);
+      disposer.attach(scene, this.doc);
     } else {
       this.doc = null;
     }

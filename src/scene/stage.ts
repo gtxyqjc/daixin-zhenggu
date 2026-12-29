@@ -33,6 +33,8 @@ export interface Stage {
   watcherHead?(watcherId: string): Vec3 | null;
   /** Renderer stats for the last frame (draw calls, triangles) and the current pixel ratio. */
   stats?(): { calls: number; triangles: number; pixelRatio: number };
+  /** Rebuilds the room, props and camera for another level. */
+  setLevel(level: LevelDef): void;
   dispose(): void;
 }
 
@@ -49,7 +51,8 @@ export function fovForAspect(fovY: number, aspect: number): number {
 /** Extra screen-space slack (CSS px) around hold spots so small props stay easy to press on a phone. */
 const PICK_SLACK_PX = 26;
 
-export function createStage(canvas: HTMLCanvasElement, level: LevelDef): Stage {
+export function createStage(canvas: HTMLCanvasElement, initial: LevelDef): Stage {
+  let level = initial;
   const cores = navigator.hardwareConcurrency || 4;
   let maxDpr = cores <= 4 ? 1.5 : 2;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -69,7 +72,7 @@ export function createStage(canvas: HTMLCanvasElement, level: LevelDef): Stage {
   scene.environmentIntensity = 0.22;
   pmrem.dispose();
 
-  const { player } = level;
+  let player = level.player;
   const camera = new THREE.PerspectiveCamera(player.fovY, 1, 0.05, 700);
   const eye = new THREE.Vector3(player.eye.x, player.eye.y, player.eye.z);
   camera.position.copy(eye);
@@ -77,14 +80,14 @@ export function createStage(canvas: HTMLCanvasElement, level: LevelDef): Stage {
 
   const mats = createMaterials();
   const ballGeometry = crumpledBallGeometry();
-  const lighting = createLighting(scene, level, 1024);
-  const city = createCity(scene, eye);
-  const office = createOffice(scene, level, mats);
-  const props = createProps(scene, level, mats);
-  const characters = createCharacters(scene, level);
-  const hands = createHands(scene, level, mats, ballGeometry);
+  let lighting = createLighting(scene, level, 1024);
+  let city = createCity(scene, eye);
+  let office = createOffice(scene, level, mats);
+  let props = createProps(scene, level, mats);
+  let characters = createCharacters(scene, level);
+  let hands = createHands(scene, level, mats, ballGeometry);
   const projectiles = createProjectiles(scene, mats, ballGeometry);
-  const fx = createFx(scene, level);
+  let fx = createFx(scene, level);
   const rig = createCameraRig(scene, camera, level);
   const fxCtx = { headPosition: (id: string, out: THREE.Vector3) => characters.headPosition(id, out) };
 
@@ -263,6 +266,34 @@ export function createStage(canvas: HTMLCanvasElement, level: LevelDef): Stage {
     return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, pixelRatio: renderer.getPixelRatio() };
   }
 
+  function setLevel(next: LevelDef): void {
+    if (next.id === level.id) return;
+    lighting.dispose();
+    city.dispose();
+    office.dispose();
+    props.dispose();
+    characters.dispose();
+    hands.dispose();
+    fx.dispose();
+    level = next;
+    player = level.player;
+    eye.set(player.eye.x, player.eye.y, player.eye.z);
+    camera.position.copy(eye);
+    camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+    lighting = createLighting(scene, level, 1024);
+    city = createCity(scene, eye);
+    office = createOffice(scene, level, mats);
+    props = createProps(scene, level, mats);
+    characters = createCharacters(scene, level);
+    hands = createHands(scene, level, mats, ballGeometry);
+    fx = createFx(scene, level);
+    rig.setLevel(level);
+    lastState = null;
+    lastSimTime = 0;
+    projectiles.reset();
+    resize();
+  }
+
   function dispose(): void {
     rig.dispose();
     fx.dispose();
@@ -287,5 +318,5 @@ export function createStage(canvas: HTMLCanvasElement, level: LevelDef): Stage {
     s.textContent = '#ui, #fx { display: none !important; }';
     document.head.appendChild(s);
   }
-  return { resize, render, pickHoldSpot, projectToScreen, watcherHead, stats, dispose };
+  return { resize, render, pickHoldSpot, projectToScreen, watcherHead, stats, setLevel, dispose };
 }

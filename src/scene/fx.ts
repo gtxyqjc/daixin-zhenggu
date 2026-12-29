@@ -143,7 +143,7 @@ export function createFx(scene: THREE.Scene, level: LevelDef): Fx {
   const points = new THREE.Points(geo, mat);
   points.frustumCulled = false;
   points.renderOrder = 10;
-  scene.add(points);
+  disposer.attach(scene, points);
 
   // Expanding rings (swish, impact).
   const ringGeo = disposer.track(new THREE.RingGeometry(0.85, 1, 48));
@@ -155,7 +155,7 @@ export function createFx(scene: THREE.Scene, level: LevelDef): Fx {
     const mesh = new THREE.Mesh(ringGeo, m);
     mesh.visible = false;
     mesh.renderOrder = 9;
-    scene.add(mesh);
+    disposer.attach(scene, mesh);
     return { mesh, mat: m, t: 1, dur: 0.5, r0: 0.1, r1: 0.4 };
   });
   let ringCursor = 0;

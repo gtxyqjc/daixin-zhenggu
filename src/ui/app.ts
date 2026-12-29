@@ -1,5 +1,6 @@
 import { swipePower } from '../game/launch';
 import { level01 } from '../game/levels/level01';
+import { level02 } from '../game/levels/level02';
 import { createSession } from '../game/session';
 import type { GameEvent, LevelDef, Session, SessionState, StarFlags, WatcherDef } from '../game/types';
 import { createStage } from '../scene/stage';
@@ -14,10 +15,10 @@ import {
   updateAudio,
 } from './audio';
 import { createCaughtScreen } from './caught';
-import { nextWeekLevel, STARS_PER_LEVEL, WEEK, weekLevel } from './catalog';
+import { availableStars, isLevelUnlocked, nextWeekLevel, weekLevel } from './catalog';
 import { shake } from './dom';
 import { createFeedback } from './feedback';
-import { hitPopup, scorePopup, slowMoScale } from './format';
+import { cupScorePopup, hitPopup, scorePopup, slowMoScale } from './format';
 import { haptics, hapticsSupported, setHapticsEnabled } from './haptics';
 import { createHints } from './hints';
 import { createHud } from './hud';
@@ -31,7 +32,7 @@ import { loadSave, persistSave, recordRun, totalStars, type RunOutcome } from '.
 import { createTitle } from './title';
 import { createTouchTrail } from './trail';
 
-const LEVELS: Record<string, LevelDef> = { [level01.id]: level01 };
+const LEVELS: Record<string, LevelDef> = { [level01.id]: level01, [level02.id]: level02 };
 
 type Screen = 'title' | 'select' | 'playing' | 'paused' | 'ending' | 'caught' | 'results';
 
@@ -110,6 +111,11 @@ export function startApp(): void {
   });
   const levelSelect = createLevelSelect(uiRoot, {
     onPick: (id) => {
+      if (!isLevelUnlocked(id, save.unlocked) || !LEVELS[id]) {
+        sfx.deny();
+        haptics.deny();
+        return;
+      }
       sfx.punch();
       haptics.tap();
       startLevel(id);
@@ -165,7 +171,7 @@ export function startApp(): void {
     },
     onNext: () => {
       const next = nextWeekLevel(level.id);
-      if (next && LEVELS[next.id]) startLevel(next.id);
+      if (next && LEVELS[next.id] && isLevelUnlocked(next.id, save.unlocked)) startLevel(next.id);
     },
     onNextLocked: () => {
       sfx.deny();
@@ -221,7 +227,7 @@ export function startApp(): void {
   // ------------------------------------------------------------------------------------------------------------
 
   function refreshSettings(): void {
-    title.refresh({ sound: save.sound, stars: totalStars(save), maxStars: WEEK.length * STARS_PER_LEVEL });
+    title.refresh({ sound: save.sound, stars: totalStars(save), maxStars: availableStars() });
     pauseMenu.refresh({ sound: save.sound, haptics: save.haptics, hapticsSupported: hapticsSupported() });
   }
 
@@ -249,7 +255,11 @@ export function startApp(): void {
 
   /** Fresh session in its intro phase so the office idles behind menus. */
   function idleSession(): void {
-    if (session.getState().phase !== 'intro') session = createSession(level, randomSeed());
+    if (level.id !== level01.id) {
+      level = level01;
+      stage.setLevel(level01);
+    }
+    if (session.getState().phase !== 'intro' || session.level.id !== level.id) session = createSession(level, randomSeed());
   }
 
   function leaveGameplay(): void {
@@ -286,6 +296,7 @@ export function startApp(): void {
     leaveGameplay();
     hideAllScreens();
     level = def;
+    stage.setLevel(def);
     session = createSession(def, randomSeed());
     session.start();
     run = { framed: 0, banked: new Set(), recorded: false };
@@ -450,7 +461,8 @@ export function startApp(): void {
         case 'binScore': {
           const bin = level.bins.find((b) => b.id === e.binId);
           const p = bin ? screenPoint({ x: bin.base.x, y: bin.base.y + bin.height, z: bin.base.z }, -56) : screenPoint(level.windProbe);
-          popups.burst(scorePopup(e.rimTouches, run.banked.has(e.projectileId), e.distance), p.x, p.y, e.rimTouches === 0 ? 'xl' : 'lg');
+          const cup = bin?.style === 'cup';
+          popups.burst(cup ? cupScorePopup(e.rimTouches) : scorePopup(e.rimTouches, run.banked.has(e.projectileId), e.distance), p.x, p.y, e.rimTouches === 0 ? 'xl' : 'lg');
           slowMo(SLOW_SCORE);
           break;
         }
@@ -579,6 +591,7 @@ export function startApp(): void {
     document.getElementById('boot')?.classList.add('gone');
     window.setTimeout(() => document.getElementById('boot')?.remove(), 700);
   });
+
 }
 
 /** Blocks browser gestures (pull-to-refresh, pinch, double-tap zoom, long-press menus) and unlocks audio. */

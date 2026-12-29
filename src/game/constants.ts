@@ -17,5 +17,5 @@ export const MAX_RESTING_PROJECTILES = 12;
 export const ITEM_SPECS: Record<ItemKind, ItemSpec> = {
   paper: { radius: 0.045, mass: 0.006, dragK: 0.08, restitution: 0.35, friction: 0.45, windFactor: 1 },
   plane: { radius: 0.06, mass: 0.004, dragK: 0.2, restitution: 0.2, friction: 0.6, windFactor: 2 },
-  sugar: { radius: 0.012, mass: 0.004, dragK: 0.02, restitution: 0.45, friction: 0.3, windFactor: 0.2 },
+  sugar: { radius: 0.02, mass: 0.004, dragK: 0.03, restitution: 0.42, friction: 0.28, windFactor: 0.22 },
 };

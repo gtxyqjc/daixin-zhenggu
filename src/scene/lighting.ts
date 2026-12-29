@@ -162,12 +162,14 @@ export function createLighting(scene: THREE.Scene, level: LevelDef, shadowSize: 
   sun.shadow.bias = -0.0008;
   sun.shadow.normalBias = 0.04;
   sun.shadow.radius = 3;
-  scene.add(sun, sun.target);
+  disposer.attach(scene, sun);
+  disposer.attach(scene, sun.target);
 
   const hemi = new THREE.HemisphereLight('#ffffff', '#a08870', 1.6);
   const key = new THREE.DirectionalLight('#ffffff', 0.7);
   key.position.set(0.35, 1, 0.7);
-  scene.add(hemi, key);
+  disposer.attach(scene, hemi);
+  disposer.attach(scene, key);
 
   const { min, max } = level.room;
   const center = new THREE.Vector3((min.x + max.x) / 2, (min.y + max.y) / 2, (min.z + max.z) / 2);
@@ -222,7 +224,7 @@ export function createLighting(scene: THREE.Scene, level: LevelDef, shadowSize: 
   const sky = new THREE.Mesh(skyGeo, skyMat);
   sky.renderOrder = -10;
   sky.frustumCulled = false;
-  scene.add(sky);
+  disposer.attach(scene, sky);
 
   const lightView = new THREE.Matrix4();
   const tmpV = new THREE.Vector3();

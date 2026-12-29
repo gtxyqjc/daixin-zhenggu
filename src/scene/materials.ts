@@ -37,6 +37,7 @@ export interface Materials {
   spreadsheet: THREE.MeshBasicMaterial;
   code: THREE.MeshBasicMaterial;
   paper: THREE.MeshStandardMaterial;
+  sugar: THREE.MeshStandardMaterial;
   disposer: Disposer;
 }
 
@@ -89,6 +90,7 @@ export function createMaterials(): Materials {
     spreadsheet: new THREE.MeshBasicMaterial({ map: tex(spreadsheetTexture()) }),
     code: new THREE.MeshBasicMaterial({ map: codeMap }),
     paper: new THREE.MeshStandardMaterial({ map: tex(paperTexture()), roughness: 0.9, flatShading: true }),
+    sugar: new THREE.MeshStandardMaterial({ color: '#fff8ee', roughness: 0.42, metalness: 0.04 }),
   };
   for (const mat of Object.values(m)) d.track(mat);
   return { ...m, decals, disposer: d };

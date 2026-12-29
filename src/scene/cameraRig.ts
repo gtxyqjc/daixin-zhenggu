@@ -10,6 +10,8 @@ import { Disposer } from './builder';
 export interface CameraRig {
   /** Call after resize with the aspect-corrected vertical FOV. */
   setBaseFov(fov: number): void;
+  /** Rebinds the fixed first-person pose when the level changes. */
+  setLevel(level: LevelDef): void;
   update(state: Readonly<SessionState>, dt: number, time: number, focus: THREE.Vector3 | null, dayProgress: number): void;
   onEvent(e: GameEvent): void;
   reset(): void;
@@ -18,7 +20,9 @@ export interface CameraRig {
 
 export function createCameraRig(scene: THREE.Scene, camera: THREE.PerspectiveCamera, level: LevelDef): CameraRig {
   const disposer = new Disposer();
-  const { eye, pitch, yaw } = level.player;
+  let eye = level.player.eye;
+  let pitch = level.player.pitch;
+  let yaw = level.player.yaw;
   const base = new THREE.Vector3(eye.x, eye.y, eye.z);
   let baseFov = camera.fov;
   let lookYaw = 0;
@@ -103,6 +107,13 @@ export function createCameraRig(scene: THREE.Scene, camera: THREE.PerspectiveCam
   return {
     setBaseFov(fov) {
       baseFov = fov;
+    },
+    setLevel(next) {
+      eye = next.player.eye;
+      pitch = next.player.pitch;
+      yaw = next.player.yaw;
+      base.set(eye.x, eye.y, eye.z);
+      lookYaw = lookPitch = punch = punchVel = trauma = flash = 0;
     },
     onEvent(e) {
       switch (e.type) {

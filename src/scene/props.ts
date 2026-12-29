@@ -73,7 +73,7 @@ export function createProps(scene: THREE.Scene, level: LevelDef, mats: Materials
     stand.box(0.05, 0.03, 0.03, P.fanAccent, xf(0, def.head.y - 0.3, -0.03), 0.01);
     const standMesh = meshOf(stand, mats.glossy);
     standMesh.position.set(def.head.x, 0, def.head.z);
-    scene.add(standMesh);
+    disposer.attach(scene, standMesh);
 
     const head = new THREE.Group();
     head.position.set(def.head.x, def.head.y, def.head.z);
@@ -110,7 +110,7 @@ export function createProps(scene: THREE.Scene, level: LevelDef, mats: Materials
     const ribbon = meshOf(ribbonB, mats.solid, false);
     ribbon.position.set(0, 0.2, -0.06);
     head.add(ribbon);
-    scene.add(head);
+    disposer.attach(scene, head);
     return { def, head, blades, ribbon, spin: 0 };
   });
 
@@ -119,20 +119,28 @@ export function createProps(scene: THREE.Scene, level: LevelDef, mats: Materials
     const b = new MeshBuilder();
     const r = def.radius;
     const h = def.height;
-    const rb = r * 0.8;
-    const wall = 0.012;
-    b.add(lathe([[0, 0], [rb, 0], [rb + 0.004, 0.01], [r, h]], 28), P.bin);
-    b.add(lathe([[r - wall, h], [rb - wall, 0.03], [0, 0.03]], 28), P.binInner);
-    b.add(torus(r - wall / 2, def.rimThickness + 0.004, 8, 36), P.binRim, xf(0, h, 0, PI / 2, 0, 0));
-    b.add(torus(rb + (r - rb) * 0.15, 0.006, 6, 30), P.binRim, xf(0, h * 0.12, 0, PI / 2, 0, 0));
-    // Recycling sticker facing the player.
-    b.box(0.07, 0.07, 0.004, P.binRim, xf(0, h * 0.55, r * 0.92, -0.08, 0, PI / 4), 0.01);
-    b.box(0.04, 0.04, 0.006, '#7fcf9a', xf(0, h * 0.55, r * 0.93, -0.08, 0, PI / 4), 0.008);
+    if (def.style === 'cup') {
+      const mug = def.id === 'bossCup' ? P.mugWhite : P.mugYellow;
+      b.add(lathe([[0, 0], [r * 0.82, 0], [r * 0.9, h * 0.08], [r, h], [r * 0.86, h], [r * 0.78, h * 0.12], [0, h * 0.12]], 20), mug);
+      b.cyl(r * 0.76, r * 0.76, 0.006, P.coffee, xf(0, h * 0.78, 0), 16);
+      b.add(torus(h * 0.28, r * 0.16, 6, 12, PI * 1.15), mug, xf(-r * 1.05, h * 0.5, 0, 0, 0, PI * 0.42));
+      if (def.id === 'bossCup') b.box(r * 1.05, h * 0.32, 0.004, '#e2423f', xf(0, h * 0.48, r * 0.98), 0.003);
+    } else {
+      const rb = r * 0.8;
+      const wall = 0.012;
+      b.add(lathe([[0, 0], [rb, 0], [rb + 0.004, 0.01], [r, h]], 28), P.bin);
+      b.add(lathe([[r - wall, h], [rb - wall, 0.03], [0, 0.03]], 28), P.binInner);
+      b.add(torus(r - wall / 2, def.rimThickness + 0.004, 8, 36), P.binRim, xf(0, h, 0, PI / 2, 0, 0));
+      b.add(torus(rb + (r - rb) * 0.15, 0.006, 6, 30), P.binRim, xf(0, h * 0.12, 0, PI / 2, 0, 0));
+      // Recycling sticker facing the player.
+      b.box(0.07, 0.07, 0.004, P.binRim, xf(0, h * 0.55, r * 0.92, -0.08, 0, PI / 4), 0.01);
+      b.box(0.04, 0.04, 0.006, '#7fcf9a', xf(0, h * 0.55, r * 0.93, -0.08, 0, PI / 4), 0.008);
+    }
     const mesh = meshOf(b, mats.glossy);
     const group = new THREE.Group();
     group.position.set(def.base.x, def.base.y, def.base.z);
     group.add(mesh);
-    scene.add(group);
+    disposer.attach(scene, group);
     return { def, group, squash: 0, squashVel: 0, wobble: 0, wobbleAxis: new THREE.Vector3(1, 0, 0) };
   });
 
@@ -143,11 +151,14 @@ export function createProps(scene: THREE.Scene, level: LevelDef, mats: Materials
       const group = new THREE.Group();
       group.position.set(spot.position.x, spot.position.y - 0.065, spot.position.z);
       group.rotation.set(0, 0.18, 0);
-      const bag = new THREE.Mesh(disposer.track(chipsBagGeometry(mats)), mats.decal);
+      const bag =
+        spot.id === 'pudding'
+          ? meshOf(puddingGeometry(), mats.glossy)
+          : new THREE.Mesh(disposer.track(chipsBagGeometry(mats)), mats.decal);
       bag.castShadow = true;
       bag.receiveShadow = true;
       group.add(bag);
-      scene.add(group);
+      disposer.attach(scene, group);
       return { spot, group, bag, rustle: 0, shown: 0 };
     });
 
@@ -178,7 +189,7 @@ export function createProps(scene: THREE.Scene, level: LevelDef, mats: Materials
     };
     hourHand = hand(r * 0.55, 0.016, P.clockHand, -0.012);
     minuteHand = hand(r * 0.8, 0.01, P.clockHand, -0.017);
-    scene.add(group);
+    disposer.attach(scene, group);
   }
 
   // --- Cup target ---------------------------------------------------------------------------------------------
@@ -195,7 +206,7 @@ export function createProps(scene: THREE.Scene, level: LevelDef, mats: Materials
       const group = new THREE.Group();
       group.position.set(target.center.x, target.center.y - target.radius - 0.01, target.center.z);
       group.add(meshOf(b, mats.glossy));
-      scene.add(group);
+      disposer.attach(scene, group);
       return { target, group, wobble: 0, wobbleVel: 0, axis: new THREE.Vector3(1, 0, 0) };
     });
 
@@ -312,6 +323,16 @@ export function createProps(scene: THREE.Scene, level: LevelDef, mats: Materials
       disposer.dispose();
     },
   };
+}
+
+/** Caramel pudding in a glass cup, standing on its base. */
+function puddingGeometry(): MeshBuilder {
+  const b = new MeshBuilder();
+  b.add(lathe([[0, 0], [0.045, 0], [0.05, 0.01], [0.055, 0.07], [0.048, 0.075], [0.04, 0.02], [0, 0.02]], 16), '#f4efe4');
+  b.cyl(0.042, 0.046, 0.045, '#e8b15a', xf(0, 0.04, 0), 16);
+  b.cyl(0.04, 0.04, 0.008, '#c9843a', xf(0, 0.064, 0), 16);
+  b.sphere(0.012, '#e2423f', xf(0.01, 0.074, 0.008));
+  return b;
 }
 
 /** Pillow-shaped foil bag (about 13 x 15 x 5 cm) standing on its bottom edge; label from the decal atlas. */

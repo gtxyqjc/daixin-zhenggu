@@ -1,6 +1,6 @@
 import type { GameEvent, HoldAction, HoldSpotDef, LevelDef, SessionState, TaskKind, Vec3 } from '../game/types';
 import type { Stage } from '../scene/stage';
-import { icon, PAPER_BALL, starSvg } from './art';
+import { icon, PAPER_BALL, SUGAR_CUBE, starSvg } from './art';
 import { delegate, esc, h, punch, qs, replay, shake } from './dom';
 import {
   clamp01,
@@ -237,6 +237,7 @@ export function createHud(root: HTMLElement, opts: HudOptions): Hud {
       return { arrow, mode: '' };
     });
 
+    ammoBall.innerHTML = lv.items.kinds[0] === 'sugar' ? SUGAR_CUBE : PAPER_BALL;
     notePinned = false;
     setNoteOpen(true, NOTE_OPEN_MS);
     clockout.classList.remove('show');
@@ -426,7 +427,7 @@ export function createHud(root: HTMLElement, opts: HudOptions): Hud {
         break;
       }
       case 'throwRejected': {
-        const msg = rejectMessage(e.reason);
+        const msg = rejectMessage(e.reason, level?.items.kinds[0] === 'sugar' ? 'sugar' : 'paper');
         if (!msg) break;
         shake(ammo, 7, 360);
         ammoMsg.textContent = msg;

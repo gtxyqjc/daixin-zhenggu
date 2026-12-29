@@ -52,6 +52,7 @@ describe('report helpers', () => {
 
   it('chains the work week', () => {
     expect(WEEK[0].playable).toBe(true);
+    expect(WEEK[1].playable).toBe(true);
     expect(nextWeekLevel('level01')?.name).toBe('茶水间');
     expect(nextWeekLevel(WEEK[WEEK.length - 1].id)).toBeNull();
     expect(nextWeekLevel('nope')).toBeNull();
