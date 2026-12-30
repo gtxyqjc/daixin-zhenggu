@@ -28,6 +28,7 @@ import type {
   ThrowRejectReason,
   Vec3,
 } from './types';
+import { shapeAabb } from './geometry';
 import { clamp, clone, dist } from './vec3';
 import { createWatcher, initialWatcherState, type Occluder, type Watcher, type WatcherEnv } from './watchers';
 import { fanSweepSign, fanYaw, windAt } from './wind';
@@ -160,7 +161,10 @@ export function createSession(level: LevelDef, seed: number): Session {
     const e = { type, t: state.time, ...payload } as GameEvent;
     events.push(e);
     if ((e.type === 'binScore' || e.type === 'targetHit' || e.type === 'holdComplete') && state.phase === 'playing') {
-      tasks.handle(e);
+      tasks.handle(
+        e,
+        Object.fromEntries(state.watchers.map((w) => [w.id, w.pathT])),
+      );
       state.requiredDone = tasks.requiredDone;
       if (tasks.allDone) endLevel('won');
     }
@@ -391,7 +395,31 @@ export function createSession(level: LevelDef, seed: number): Session {
     watcherEnv.running = state.phase === 'playing';
     for (const w of watchers) w.step(dt, watcherEnv);
     absent.clear();
-    for (const w of watchers) if (!w.atDesk) absent.add(w.def.id);
+    // Patrols stay present: the body walks with the watcher. Only lunch absences drop the collider.
+    for (const w of watchers) if (!w.present) absent.add(w.def.id);
+    syncWatcherBodies();
+  }
+
+  /** Body colliders and head targets follow a walking watcher, so throws hit the person you can see. */
+  function syncWatcherBodies(): void {
+    for (const c of world.colliders) {
+      if (!c.ownerId || c.shape.kind !== 'cylinder') continue;
+      const w = watcherById.get(c.ownerId);
+      const pos = w?.state.pos;
+      if (!pos) continue;
+      c.shape.cx = pos.x;
+      c.shape.cz = pos.z;
+      c.aabb = shapeAabb(c.shape);
+    }
+    for (const t of world.targets) {
+      const id = t.def.watcherId;
+      if (!id || t.def.kind !== 'head') continue;
+      const w = watcherById.get(id);
+      const pos = w?.state.pos;
+      if (!pos) continue;
+      t.shape.cx = t.def.center.x + (pos.x - w.def.position.x);
+      t.shape.cz = t.def.center.z + (pos.z - w.def.position.z);
+    }
   }
 
   function stepHold(dt: number): void {

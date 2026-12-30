@@ -119,7 +119,8 @@ export function createHands(scene: THREE.Scene, level: LevelDef, mats: Materials
   chip.visible = false;
 
   const keyboard = level.decor.find((d) => d.prop === 'keyboard' && d.id.startsWith('my')) ?? level.decor.find((d) => d.prop === 'keyboard');
-  const kb = keyboard ? new THREE.Vector3(keyboard.base.x, keyboard.base.y, keyboard.base.z) : new THREE.Vector3(0, 0.74, -0.6);
+  const kb = keyboard ? new THREE.Vector3(keyboard.base.x, keyboard.base.y, keyboard.base.z) : new THREE.Vector3(0, 0.9, -0.62);
+  const resting = !keyboard;
   const throwOrigin = new THREE.Vector3(level.player.throwOrigin.x, level.player.throwOrigin.y, level.player.throwOrigin.z);
   const mouth = new THREE.Vector3(level.player.eye.x - 0.02, level.player.eye.y - 0.15, level.player.eye.z - 0.24);
 
@@ -143,6 +144,15 @@ export function createHands(scene: THREE.Scene, level: LevelDef, mats: Materials
   const xAxis = new THREE.Vector3();
   const yAxis = new THREE.Vector3();
   const zAxis = new THREE.Vector3();
+
+  function restPose(S: 'L' | 'R', time: number, out: ArmPose): void {
+    const s = S === 'L' ? -1 : 1;
+    const bob = Math.sin(time * 1.6 + s) * 0.004;
+    out.wrist.set(kb.x + s * 0.16, kb.y + 0.03 + bob, kb.z + 0.16);
+    setQuat(out.quat, s * 0.15, -0.55, s * 0.08);
+    for (let i = 0; i < FINGERS; i++) out.curl[i] = -0.22;
+    out.thumb = 0.15;
+  }
 
   function typingPose(S: 'L' | 'R', time: number, out: ArmPose, intensity: number): void {
     const s = S === 'L' ? -1 : 1;
@@ -268,6 +278,8 @@ export function createHands(scene: THREE.Scene, level: LevelDef, mats: Materials
         kR = 18;
       } else if (pose === 'throwing' && state.reload < 1) {
         reloadPose(time, tgt.R, state.reload);
+      } else if (resting) {
+        restPose('R', time, tgt.R);
       } else {
         typingPose('R', time, tgt.R, playing ? 1 : 0.3);
       }
@@ -298,6 +310,8 @@ export function createHands(scene: THREE.Scene, level: LevelDef, mats: Materials
           lastMunchCycle = cycle;
           munched = munchPos.copy(mouth).add(tmpV.set(0, -0.03, -0.04));
         }
+      } else if (resting) {
+        restPose('L', time, tgt.L);
       } else {
         typingPose('L', time, tgt.L, playing ? 1 : 0.3);
       }

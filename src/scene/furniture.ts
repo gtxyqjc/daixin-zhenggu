@@ -451,6 +451,23 @@ export function microwave(t: FurnitureTargets, w: number, h: number, d: number):
   s.box(0.08, 0.02, 0.01, '#f6c94f', xf(w * 0.34, h * 0.38, -d / 2 - 0.018), 0.004);
 }
 
+/** Pantry counter: cabinet base, toe kick, stone top. Front faces -Z. */
+export function counter(t: FurnitureTargets, w: number, d: number, h: number): void {
+  const s = t.solid;
+  const top = 0.045;
+  s.box(w, h - top - 0.06, d - 0.04, '#f4efe6', xf(0, (h - top - 0.06) / 2 + 0.06, 0), 0.02);
+  s.box(w - 0.04, 0.06, d - 0.08, '#d9cbb8', xf(0, 0.03, 0.01), 0.01);
+  const doors = Math.max(1, Math.round(w / 0.46));
+  const dw = (w - 0.08) / doors;
+  for (let i = 0; i < doors; i++) {
+    const x = -w / 2 + 0.04 + dw * (i + 0.5);
+    s.box(dw - 0.03, h - top - 0.16, 0.02, '#fffaf3', xf(x, (h - top) / 2 + 0.02, -d / 2 + 0.01), 0.012);
+    s.box(0.08, 0.016, 0.02, '#c4b49a', xf(x, h - top - 0.12, -d / 2 - 0.005), 0.006);
+  }
+  t.tops.box(w + 0.04, top, d + 0.04, '#f7f1e6', xf(0, h - top / 2, 0), 0.012, { uvRect: [0, 0, w / 1.1, d / 1.1] });
+  s.box(w + 0.02, 0.012, 0.02, '#e4d3bc', xf(0, h - top - 0.01, -d / 2 - 0.01), 0.004);
+}
+
 /** Drip coffee machine with a glass carafe, front facing -Z. */
 export function coffeeMachine(t: FurnitureTargets): void {
   const s = t.solid;

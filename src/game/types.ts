@@ -79,6 +79,7 @@ export type PropKind =
   | 'fridge'
   | 'microwave'
   | 'coffeeMachine'
+  | 'counter'
   | 'none';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -158,7 +159,7 @@ export interface FanDef {
 export type WatcherKind = 'boss' | 'coworker' | 'camera';
 
 /** Telegraph shown/played during a watcher's warning phase. */
-export type WarningCue = 'cough' | 'cupDown' | 'exclaim' | 'chairCreak' | 'stretch';
+export type WarningCue = 'cough' | 'cupDown' | 'exclaim' | 'chairCreak' | 'stretch' | 'ding';
 
 /** 'away' = leaves during lunch (walks `awayPath`); 'stay' = keeps working through lunch. */
 export type LunchBehavior = 'away' | 'stay';
@@ -283,7 +284,12 @@ interface TaskCommon {
 }
 
 export type TaskDef =
-  | (TaskCommon & { kind: 'binScore'; binId: string })
+  | (TaskCommon & {
+      kind: 'binScore';
+      binId: string;
+      /** If set, the score only counts while this watcher is out on a patrol (pathT above 0.8). */
+      duringPatrol?: string;
+    })
   | (TaskCommon & { kind: 'hitTarget'; targetId: string })
   | (TaskCommon & { kind: 'holdComplete'; spotId: string });
 

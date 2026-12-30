@@ -8,7 +8,7 @@ export interface TaskTracker {
   /** Every task, hidden ones included, is done. */
   readonly allDone: boolean;
   /** Feeds one game event; emits taskProgress / taskComplete / allRequiredDone as needed. */
-  handle(e: GameEvent): void;
+  handle(e: GameEvent, pathT?: Readonly<Record<string, number>>): void;
 }
 
 export function initialTaskStates(level: LevelDef): TaskState[] {
@@ -23,10 +23,12 @@ export function initialTaskStates(level: LevelDef): TaskState[] {
   }));
 }
 
-function matches(task: TaskDef, e: GameEvent): boolean {
+function matches(task: TaskDef, e: GameEvent, pathT?: Readonly<Record<string, number>>): boolean {
   switch (task.kind) {
     case 'binScore':
-      return e.type === 'binScore' && e.binId === task.binId;
+      if (e.type !== 'binScore' || e.binId !== task.binId) return false;
+      if (!task.duringPatrol) return true;
+      return (pathT?.[task.duringPatrol] ?? 0) > 0.8;
     case 'hitTarget':
       return e.type === 'targetHit' && e.targetId === task.targetId;
     case 'holdComplete':
@@ -45,10 +47,10 @@ export function createTaskTracker(level: LevelDef, states: TaskState[], emit: Em
     get allDone() {
       return allDone;
     },
-    handle(e) {
+    handle(e, pathT) {
       level.tasks.forEach((task, i) => {
         const st = states[i];
-        if (st.done || !matches(task, e)) return;
+        if (st.done || !matches(task, e, pathT)) return;
         st.progress = Math.min(st.target, st.progress + 1);
         emit('taskProgress', { taskId: task.id, progress: st.progress, target: st.target });
         if (st.progress >= st.target) {

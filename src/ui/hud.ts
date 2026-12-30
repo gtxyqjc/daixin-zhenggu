@@ -222,7 +222,8 @@ export function createHud(root: HTMLElement, opts: HudOptions): Hud {
           <span class="task-label"></span>
           <span class="task-prog"></span>
         </li>`);
-      const chip = h(`<span class="chip${t.hidden ? ' secret' : ''}"><b>${t.hidden ? '？' : TASK_CHIP[t.kind]}</b><em></em></span>`);
+      const chipName = t.hidden ? '？' : lv.id === 'level02' && t.id === 'bossCoffee' ? '咖啡' : t.id === 'pourSugar' ? '倒咖啡' : TASK_CHIP[t.kind];
+      const chip = h(`<span class="chip${t.hidden ? ' secret' : ''}"><b>${chipName}</b><em></em></span>`);
       tasksList.append(el);
       tasksChips.append(chip);
       return { el, label: qs(el, '.task-label'), prog: qs(el, '.task-prog'), chip, chipProg: qs(chip, 'em'), key: '' };
@@ -239,7 +240,7 @@ export function createHud(root: HTMLElement, opts: HudOptions): Hud {
 
     ammoBall.innerHTML = lv.items.kinds[0] === 'sugar' ? SUGAR_CUBE : PAPER_BALL;
     notePinned = false;
-    setNoteOpen(true, NOTE_OPEN_MS);
+    setNoteOpen(lv.id !== 'level02', NOTE_OPEN_MS);
     clockout.classList.remove('show');
     holdRing.classList.remove('show');
     ammo.classList.remove('denied');

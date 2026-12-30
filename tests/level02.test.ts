@@ -49,7 +49,7 @@ describe('level02', () => {
     expect(level02.id).toBe('level02');
     expect(level02.name).toBe('茶水间·周二');
     expect(level02.items.kinds).toEqual(['sugar']);
-    expect(level02.tasks.filter((t) => !t.hidden)).toHaveLength(3);
+    expect(level02.tasks.filter((t) => !t.hidden)).toHaveLength(4);
     expect(level02.tasks.some((t) => t.hidden)).toBe(true);
     expect(WEEK[1]).toMatchObject({ id: 'level02', day: '周二', name: '茶水间', playable: true });
     expect(availableStars()).toBe(6);
@@ -93,14 +93,25 @@ describe('level02', () => {
   it('completes required tasks, hidden task and stars', { timeout: 30_000 }, () => {
     const session = started(4);
     const pantry = bestSwipe('binPantry');
-    const coffee = bestSwipe('bossCup');
-    const hidden = bestSwipe('jwCup');
+    const head = searchSwipes(level02, { target: 'juanwangHead' }, { noWind: true, kind: 'sugar' })[0]?.swipe;
+    if (!head) throw new Error('no swipe hits 卷王');
 
-    for (let i = 0; i < 4; i++) toss(session, pantry);
-    expect(session.getState().tasks.find((t) => t.id === 'binFour')?.done).toBe(true);
+    for (let i = 0; i < 3; i++) toss(session, pantry);
+    expect(session.getState().tasks.find((t) => t.id === 'binThree')?.done).toBe(true);
 
-    for (let i = 0; i < 3; i++) toss(session, coffee);
+    const coffeeShots = searchSwipes(level02, { bin: 'bossCup' }, { noWind: true, kind: 'sugar' }).map((c) => c.swipe);
+    for (let n = 0; n < 2; n++) {
+      const before = session.getState().tasks.find((t) => t.id === 'bossCoffee')!.progress;
+      for (const swipe of coffeeShots) {
+        toss(session, swipe);
+        if (session.getState().phase !== 'playing') break;
+        if ((session.getState().tasks.find((t) => t.id === 'bossCoffee')?.progress ?? 0) > before) break;
+      }
+    }
     expect(session.getState().tasks.find((t) => t.id === 'bossCoffee')?.done).toBe(true);
+
+    toss(session, head);
+    expect(session.getState().tasks.find((t) => t.id === 'hitJuanwang')?.done).toBe(true);
 
     runUntil(session, () => (session.getState().holdProgress.pudding ?? 0) >= 1 || session.getState().phase !== 'playing', 40, () => {
       const s = session.getState();
@@ -112,15 +123,23 @@ describe('level02', () => {
     expect(session.getState().tasks.find((t) => t.id === 'eatPudding')?.done).toBe(true);
     expect(session.getState().requiredDone).toBe(true);
 
-    toss(session, hidden);
+    const boss = () => session.getState().watchers.find((w) => w.id === 'boss')!;
+    runUntil(session, () => (boss().pathT ?? 0) > 0.85, 50);
+    for (const swipe of coffeeShots) {
+      if ((boss().pathT ?? 0) <= 0.8) runUntil(session, () => (boss().pathT ?? 0) > 0.85, 40);
+      if (session.getState().phase !== 'playing') break;
+      session.throwItem(swipe);
+      run(session, level02.player.throwCooldown + 1.8);
+      if (session.getState().tasks.find((t) => t.id === 'pourSugar')?.done) break;
+    }
     const state = session.getState();
-    expect(state.tasks.find((t) => t.id === 'jwSugar')?.done).toBe(true);
+    expect(state.tasks.find((t) => t.id === 'pourSugar')?.done).toBe(true);
     expect(state.phase).toBe('won');
     expect(state.starFlags?.[0]).toBe(true);
     expect(state.starFlags?.[2]).toBe(true);
   });
 
-  it('star 2 fails if suspicion crossed half; star 3 needs the hidden mug', () => {
+  it('star 2 fails if suspicion crossed half; star 3 needs the pour-time sugar', () => {
     const states = level02.tasks.map((t) => ({
       id: t.id,
       label: t.label,
@@ -132,8 +151,37 @@ describe('level02', () => {
     }));
     expect(computeStars(level02, states, 0.5)).toEqual([true, true, false]);
     expect(computeStars(level02, states, 0.51)).toEqual([true, false, false]);
-    states[3].done = true;
+    states[4].done = true;
     expect(computeStars(level02, states, 0.2)).toEqual([true, true, true]);
+  });
+
+  it('keeps the boss coffee walk clear of furniture', () => {
+    const boss = level02.watchers.find((w) => w.id === 'boss')!;
+    const path = boss.awayPath;
+    for (let i = 0; i < path.length - 1; i++) {
+      for (let s = 0; s <= 8; s++) {
+        const u = s / 8;
+        const x = path[i].x + (path[i + 1].x - path[i].x) * u;
+        const z = path[i].z + (path[i + 1].z - path[i].z) * u;
+        for (const c of level02.colliders) {
+          if (c.surface === 'character') continue;
+          if (c.shape === 'sphere') continue;
+          const bottom = c.shape === 'box' ? c.center.y - c.half.y : c.base.y;
+          if (bottom > 0.45) continue;
+          if (c.shape === 'cylinder') {
+            const gap = Math.hypot(x - c.base.x, z - c.base.z) - c.radius - boss.bodyRadius;
+            expect(gap, `${c.id} at ${u}`).toBeGreaterThan(0.04);
+          } else if (c.shape === 'box') {
+            const dx = Math.max(Math.abs(x - c.center.x) - c.half.x, 0);
+            const dz = Math.max(Math.abs(z - c.center.z) - c.half.z, 0);
+            const outside = Math.hypot(dx, dz);
+            const inside = Math.abs(x - c.center.x) < c.half.x && Math.abs(z - c.center.z) < c.half.z;
+            expect(inside, `${c.id} contains path`).toBe(false);
+            expect(outside, `${c.id} clearance`).toBeGreaterThan(boss.bodyRadius + 0.04);
+          }
+        }
+      }
+    }
   });
 
   it('holding pudding while 卷王 looks raises suspicion and can get the player caught', () => {
@@ -149,7 +197,7 @@ describe('level02', () => {
   it('the boss walks up for coffee on a patrol beat', () => {
     const session = started(2);
     const boss = () => session.getState().watchers.find((w) => w.id === 'boss')!;
-    const until = ((10 * 60 - level02.clock.startMin) / (level02.clock.endMin - level02.clock.startMin)) * level02.durationSec;
+    const until = ((9 * 60 + 40 - level02.clock.startMin) / (level02.clock.endMin - level02.clock.startMin)) * level02.durationSec;
     let walked = false;
     run(session, until + 10, () => {
       if ((boss().pathT ?? 0) > 0.05 || boss().lookKind === 'patrol') walked = true;

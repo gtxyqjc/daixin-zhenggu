@@ -107,6 +107,8 @@ export function parseSave(raw: string | null | undefined): SaveData {
   if (Array.isArray(data.unlocked)) {
     for (const id of data.unlocked) if (typeof id === 'string' && !save.unlocked.includes(id)) save.unlocked.push(id);
   }
+  // Saves from before Tuesday existed only recorded the Monday win.
+  if ((save.levels.level01?.wins ?? 0) > 0 && !save.unlocked.includes('level02')) save.unlocked.push('level02');
   return save;
 }
 

@@ -6,6 +6,7 @@ import {
   bookshelf,
   cans,
   coatRack,
+  counter,
   desk,
   coffeeMachine,
   deskLamp,
@@ -85,6 +86,8 @@ export function createOffice(scene: THREE.Scene, level: LevelDef, mats: Material
     floorRect(carpet, min.x, z1, max.x, max.z, 1);
     if (x1 < max.x) floorRect(carpet, x1, min.z, max.x, z1, 1);
     if (x0 > min.x) floorRect(carpet, min.x, min.z, x0, z1, 1);
+  } else if (isLevel02) {
+    floorRect(woodFloor, min.x, min.z, max.x, max.z, 1 / 0.7);
   } else {
     floorRect(carpet, min.x, min.z, max.x, max.z, 1);
   }
@@ -179,6 +182,9 @@ export function createOffice(scene: THREE.Scene, level: LevelDef, mats: Material
       const w = c.half.x * 2;
       const d = c.half.z * 2;
       switch (c.prop) {
+        case 'counter':
+          solid.frame(at(c.center.x, base, c.center.z, yaw), () => counter(t, w, d, top - base));
+          return;
         case 'desk': {
           const boss = c.id.toLowerCase().includes('boss');
           solid.frame(at(c.center.x, base, c.center.z, yaw), () => {
@@ -570,53 +576,52 @@ function dressLevel01(t: FurnitureTargets, glass: MeshBuilder, rng: () => number
   });
 }
 
-/** 茶水间 set dressing: tile splash, sink, posters, sugar cubes, snack clutter. Visual only. */
+/** 茶水间 set dressing: cabinets, sink, splash tiles, snacks. Visual only; colliders stay in the level. */
 function dressLevel02(t: FurnitureTargets, rng: () => number): void {
   const { solid, glossy, decal } = t;
 
-  // Back counter body and top (collider prop is none so the player can see over it).
-  solid.box(1.24, 0.54, 0.68, '#e7d3b4', xf(-0.28, 0.27, -3.55), 0.02);
-  solid.box(1.28, 0.05, 0.72, '#f3e2c6', xf(-0.28, 0.565, -3.55), 0.015);
-  solid.box(1.24, 0.08, 0.04, '#c9a882', xf(-0.28, 0.5, -3.2), 0.01);
-
-  // Tile backsplash behind the counters.
-  solid.box(2.4, 0.5, 0.04, '#d7ece6', xf(0.08, 0.92, -3.9), 0.01);
-  for (let i = 0; i < 8; i++) solid.box(0.02, 0.5, 0.045, '#c5ddd6', xf(-1.0 + i * 0.3, 0.92, -3.9));
-
-  solid.frame(at(-0.95, 0, -5.9), () => waterCooler(t));
-  solid.frame(at(1.55, 0, -5.55, PI), () => officeChair(t, P.chairTeal, {}));
-
-  // Sink on the right of the back counter.
-  glossy.box(0.42, 0.04, 0.28, '#d9dee4', xf(1.05, 0.6, -3.5), 0.02);
-  glossy.box(0.32, 0.06, 0.2, '#9aa8b4', xf(1.05, 0.56, -3.5), 0.015);
-  glossy.add(cylinder(0.012, 0.012, 0.16, 8), P.metal, xf(1.05, 0.7, -3.62));
-  glossy.add(cylinder(0.01, 0.01, 0.1, 8), P.metal, xf(1.05, 0.78, -3.56, 0.9, 0, 0));
-
-  // Sugar cubes spilled by the dish, snack boxes, paper cups.
-  for (let i = 0; i < 5; i++) {
-    solid.box(0.018, 0.018, 0.018, '#fffaf0', xf(0.22 + (i % 3) * 0.024, 0.75, -0.84 - Math.floor(i / 3) * 0.024, 0.2, rng(), 0.1), 0.003);
+  solid.box(2.15, 0.62, 0.32, '#f7f1e6', xf(-0.28, 1.95, -4.92), 0.02);
+  solid.box(2.15, 0.04, 0.34, '#e4d3bc', xf(-0.28, 1.62, -4.92), 0.01);
+  for (const x of [-0.95, -0.28, 0.4]) {
+    solid.box(0.58, 0.5, 0.02, '#fffaf3', xf(x, 1.95, -4.75), 0.012);
+    solid.box(0.08, 0.016, 0.02, '#c4b49a', xf(x, 1.82, -4.73), 0.006);
   }
-  solid.box(0.12, 0.08, 0.08, '#f2a65a', xf(-0.38, 0.78, -0.78, 0, 0.3, 0), 0.012);
-  solid.box(0.1, 0.14, 0.1, '#e2574c', xf(0.42, 0.81, -0.82, 0, -0.2, 0), 0.012);
-  glossy.cyl(0.035, 0.03, 0.08, '#f4f1ea', xf(0.72, 0.62, -3.42), 12);
-  glossy.cyl(0.035, 0.03, 0.08, '#f4f1ea', xf(0.82, 0.62, -3.48), 12);
-  solid.frame(at(-0.85, 0.58, -3.42), () => cans(t, 4, rng));
-  solid.frame(at(0.22, 0.58, -3.7), () => plant(t, 'succulent', 0.12, 11));
+  solid.box(2.3, 0.55, 0.03, '#d7ece6', xf(-0.2, 1.22, -4.9), 0.008);
+  for (let i = 0; i < 9; i++) solid.box(0.015, 0.55, 0.035, '#c5ddd6', xf(-1.2 + i * 0.26, 1.22, -4.9));
 
-  // Notes on the fridge and a cheeky pantry poster.
-  solid.frame(at(1.55, 1.45, -6.2, PI), () => poster(t, 'calendar', 0.18, 0.22, null));
-  solid.frame(at(1.18, 1.55, -6.2, PI), () => {
+  glossy.box(0.4, 0.03, 0.26, '#d5dde4', xf(0.22, 0.755, -4.58), 0.015);
+  glossy.box(0.3, 0.05, 0.18, '#8fa0ae', xf(0.22, 0.72, -4.58), 0.012);
+  glossy.add(cylinder(0.012, 0.012, 0.18, 8), P.metal, xf(0.22, 0.86, -4.7));
+  glossy.add(cylinder(0.01, 0.01, 0.12, 8), P.metal, xf(0.22, 0.96, -4.64, 1.0, 0, 0));
+  solid.box(0.28, 0.02, 0.16, '#cfd6dc', xf(-0.02, 0.76, -4.7), 0.006);
+  for (let i = 0; i < 4; i++) glossy.cyl(0.028, 0.024, 0.07, '#f4f1ea', xf(-0.1 + i * 0.055, 0.8, -4.7), 10);
+
+  solid.frame(at(1.95, 0, -2.55), () => waterCooler(t));
+  solid.frame(at(-0.55, 0.74, -4.72), () => cans(t, 4, rng));
+  solid.frame(at(0.02, 0.74, -4.74), () => plant(t, 'succulent', 0.12, 11));
+  solid.frame(at(-0.68, 0.74, -4.5), () => mug(t, 0.04, 0.09, P.mugYellow, null));
+
+  for (let i = 0; i < 6; i++) {
+    solid.box(0.018, 0.018, 0.018, '#fffaf0', xf(0.2 + (i % 3) * 0.026, 0.91, -0.78 - Math.floor(i / 3) * 0.026, 0.2, rng(), 0.1), 0.003);
+  }
+  solid.box(0.13, 0.09, 0.09, '#f2a65a', xf(-0.42, 0.945, -0.78, 0, 0.3, 0), 0.012);
+  solid.sphere(0.035, '#e2574c', xf(0.48, 0.935, -0.7));
+  solid.sphere(0.032, '#f0c14a', xf(0.54, 0.932, -0.76));
+  solid.frame(at(-0.55, 0.9, -0.55, 0.4), () => mug(t, 0.038, 0.09, '#f7f1e6', null));
+
+  solid.frame(at(2.16, 1.42, -6.26, PI), () => poster(t, 'calendar', 0.16, 0.2, null));
+  solid.frame(at(1.92, 1.55, -6.26, PI), () => {
     decal.add(quad(0.08, 0.08), '#ffffff', xf(0, 0, 0, 0, PI, 0.15), { uvRect: t.decalRect('stickyY') });
   });
-  solid.frame(at(0.15, 1.85, -8.02, PI), () => poster(t, 'duck', 0.4, 0.5, '#f4efe6'));
-  solid.frame(at(-0.7, 1.8, -8.02, PI), () => poster(t, 'kpi', 0.36, 0.48, '#2f3f66'));
-  solid.frame(at(2.68, 1.55, -4.4, PI / 2), () => poster(t, 'okr', 0.46, 0.36, '#4aa3c7'));
-  solid.frame(at(1.2, 2.5, -8.05, PI), () => {
+  solid.frame(at(0.2, 1.85, -7.9, PI), () => poster(t, 'duck', 0.4, 0.5, '#f4efe6'));
+  solid.frame(at(-0.7, 1.78, -7.9, PI), () => poster(t, 'kpi', 0.36, 0.48, '#2f3f66'));
+  solid.frame(at(2.52, 1.55, -4.2, PI / 2), () => poster(t, 'okr', 0.46, 0.36, '#4aa3c7'));
+  solid.frame(at(1.15, 2.48, -7.95, PI), () => {
     solid.box(0.42, 0.16, 0.05, '#e9ece9', xf(0, 0, 0.03), 0.01);
     decal.add(quad(0.38, 0.13), '#ffffff', xf(0, 0, 0, 0, PI, 0), { uvRect: t.decalRect('exit') });
   });
 
-  solid.frame(at(0.08, 0.74, -6.35, PI), () => mug(t, 0.04, 0.09, P.mugWhite, 'mugBoss'));
-  solid.frame(at(-0.22, 0.74, -6.42, 0.3), () => paperStack(t, 0.2, 0.04, 0.26, rng, false));
+  solid.frame(at(-0.28, 0.72, -5.62, 0.2), () => mug(t, 0.038, 0.085, P.mugWhite, 'mugBoss'));
   solid.frame(at(0.95, 0.74, -5.05), () => phone(t));
+  solid.frame(at(0.55, 0, -7.35), () => plant(t, 'snake', 1.05, 5, '#e9d8c4'));
 }

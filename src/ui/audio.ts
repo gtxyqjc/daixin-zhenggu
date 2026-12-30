@@ -379,6 +379,10 @@ export const sfx = {
         tone(230, 0.75, { type: 'sawtooth', vol: 0.06, to: 140, cutoff: 700, attack: 0.12, vibrato: [5, 6] });
         creak(0.5);
         break;
+      case 'ding':
+        bell(1318, 0.55, 0.07);
+        bell(1760, 0.4, 0.04, 0.08);
+        break;
       default:
         tone(170, 0.32, { type: 'triangle', vol: 0.16, to: 250, cutoff: 1300, attack: 0.03 });
         tone(1250, 0.06, { type: 'square', vol: 0.04, at: 0.3 });
