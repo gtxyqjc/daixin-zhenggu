@@ -155,6 +155,28 @@ describe('level02', () => {
     expect(computeStars(level02, states, 0.2)).toEqual([true, true, true]);
   });
 
+  it('keeps the seated boss visible and clear of the counter', () => {
+    const boss = level02.watchers.find((w) => w.id === 'boss')!;
+    const counter = level02.colliders.find((c) => c.id === 'pantryCounter');
+    if (!counter || counter.shape !== 'box') throw new Error('missing counter');
+    const counterRight = counter.center.x + counter.half.x;
+    expect(boss.position.x - boss.bodyRadius).toBeGreaterThan(counterRight + 0.04);
+    const eye = level02.player.eye;
+    const head = level02.targets.find((t) => t.id === 'bossHead')!.center;
+    const steps = 24;
+    for (let i = 1; i < steps; i++) {
+      const u = i / steps;
+      const x = eye.x + (head.x - eye.x) * u;
+      const y = eye.y + (head.y - eye.y) * u;
+      const z = eye.z + (head.z - eye.z) * u;
+      const inside =
+        Math.abs(x - counter.center.x) < counter.half.x &&
+        Math.abs(y - counter.center.y) < counter.half.y &&
+        Math.abs(z - counter.center.z) < counter.half.z;
+      expect(inside, `counter blocks boss sight at ${u}`).toBe(false);
+    }
+  });
+
   it('keeps the boss coffee walk clear of furniture', () => {
     const boss = level02.watchers.find((w) => w.id === 'boss')!;
     const path = boss.awayPath;

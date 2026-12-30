@@ -580,26 +580,22 @@ function dressLevel01(t: FurnitureTargets, glass: MeshBuilder, rng: () => number
 function dressLevel02(t: FurnitureTargets, rng: () => number): void {
   const { solid, glossy, decal } = t;
 
-  solid.box(2.15, 0.62, 0.32, '#f7f1e6', xf(-0.28, 1.95, -4.92), 0.02);
-  solid.box(2.15, 0.04, 0.34, '#e4d3bc', xf(-0.28, 1.62, -4.92), 0.01);
-  for (const x of [-0.95, -0.28, 0.4]) {
-    solid.box(0.58, 0.5, 0.02, '#fffaf3', xf(x, 1.95, -4.75), 0.012);
-    solid.box(0.08, 0.016, 0.02, '#c4b49a', xf(x, 1.82, -4.73), 0.006);
+  solid.box(1.35, 0.62, 0.32, '#f7f1e6', xf(-0.62, 1.95, -5.22), 0.02);
+  solid.box(1.35, 0.04, 0.34, '#e4d3bc', xf(-0.62, 1.62, -5.22), 0.01);
+  for (const x of [-0.95, -0.35]) {
+    solid.box(0.52, 0.5, 0.02, '#fffaf3', xf(x, 1.95, -5.05), 0.012);
+    solid.box(0.08, 0.016, 0.02, '#c4b49a', xf(x, 1.82, -5.03), 0.006);
   }
-  solid.box(2.3, 0.55, 0.03, '#d7ece6', xf(-0.2, 1.22, -4.9), 0.008);
-  for (let i = 0; i < 9; i++) solid.box(0.015, 0.55, 0.035, '#c5ddd6', xf(-1.2 + i * 0.26, 1.22, -4.9));
+  solid.box(1.4, 0.55, 0.03, '#d7ece6', xf(-0.62, 1.22, -5.18), 0.008);
+  for (let i = 0; i < 6; i++) solid.box(0.015, 0.55, 0.035, '#c5ddd6', xf(-1.2 + i * 0.24, 1.22, -5.18));
 
-  glossy.box(0.4, 0.03, 0.26, '#d5dde4', xf(0.22, 0.755, -4.58), 0.015);
-  glossy.box(0.3, 0.05, 0.18, '#8fa0ae', xf(0.22, 0.72, -4.58), 0.012);
-  glossy.add(cylinder(0.012, 0.012, 0.18, 8), P.metal, xf(0.22, 0.86, -4.7));
-  glossy.add(cylinder(0.01, 0.01, 0.12, 8), P.metal, xf(0.22, 0.96, -4.64, 1.0, 0, 0));
-  solid.box(0.28, 0.02, 0.16, '#cfd6dc', xf(-0.02, 0.76, -4.7), 0.006);
-  for (let i = 0; i < 4; i++) glossy.cyl(0.028, 0.024, 0.07, '#f4f1ea', xf(-0.1 + i * 0.055, 0.8, -4.7), 10);
+  glossy.box(0.36, 0.03, 0.24, '#d5dde4', xf(-0.42, 0.635, -4.88), 0.015);
+  glossy.box(0.26, 0.05, 0.16, '#8fa0ae', xf(-0.42, 0.6, -4.88), 0.012);
+  glossy.add(cylinder(0.012, 0.012, 0.16, 8), P.metal, xf(-0.42, 0.74, -4.98));
 
-  solid.frame(at(1.95, 0, -2.55), () => waterCooler(t));
-  solid.frame(at(-0.55, 0.74, -4.72), () => cans(t, 4, rng));
-  solid.frame(at(0.02, 0.74, -4.74), () => plant(t, 'succulent', 0.12, 11));
-  solid.frame(at(-0.68, 0.74, -4.5), () => mug(t, 0.04, 0.09, P.mugYellow, null));
+  solid.frame(at(1.85, 0, -3.15), () => waterCooler(t));
+  solid.frame(at(-1.05, 0.62, -5.0), () => cans(t, 3, rng));
+  solid.frame(at(-0.52, 0.62, -5.02), () => plant(t, 'succulent', 0.12, 11));
 
   for (let i = 0; i < 6; i++) {
     solid.box(0.018, 0.018, 0.018, '#fffaf0', xf(0.2 + (i % 3) * 0.026, 0.91, -0.78 - Math.floor(i / 3) * 0.026, 0.2, rng(), 0.1), 0.003);
@@ -621,7 +617,5 @@ function dressLevel02(t: FurnitureTargets, rng: () => number): void {
     decal.add(quad(0.38, 0.13), '#ffffff', xf(0, 0, 0, 0, PI, 0), { uvRect: t.decalRect('exit') });
   });
 
-  solid.frame(at(-0.28, 0.72, -5.62, 0.2), () => mug(t, 0.038, 0.085, P.mugWhite, 'mugBoss'));
-  solid.frame(at(0.95, 0.74, -5.05), () => phone(t));
-  solid.frame(at(0.55, 0, -7.35), () => plant(t, 'snake', 1.05, 5, '#e9d8c4'));
+  solid.frame(at(0.42, 0, -7.45), () => plant(t, 'snake', 1.05, 5, '#e9d8c4'));
 }
